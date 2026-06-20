@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cambridge KET A2 - Verbos & Gramática</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --success: #28a745;
+            --danger: #dc3545;
+            --dark: #343a40;
+            --light: #f8f9fa;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 650px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #f4f6f9;
+            color: var(--dark);
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        .tabs {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #6c757d;
+        }
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+        .progress-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--light);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .score-badge {
+            background: var(--success);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .question-box {
+            font-size: 18px;
+            margin: 25px 0;
+            line-height: 1.5;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ced4da;
+            border-radius: 6px;
+            font-size: 16px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+        button.action-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .feedback {
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            display: none;
+        }
+        .feedback.correct { background: #d4edda; color: #155724; display: block; }
+        .feedback.incorrect { background: #f8d7da; color: #721c24; display: block; }
+        .reset-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: underline;
+            display: block;
+            margin: 20px auto 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Cambridge A2 - Verbos & Pronunciación</h2>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchCategory('irregulars')">Irregulares</button>
+            <button class="tab-btn" onclick="switchCategory('reg_past')">Regulares (-ed)</button>
+            <button class="tab-btn" onclick="switchCategory('pronunciation')">Sonido -ed (/id/, /t/, /d/)</button>
+        </div>
+
+        <div class="progress-container">
+            <span>Preguntas completadas:</span>
+            <div><span id="score-display" class="score-badge">0</span> / <span id="total-display">0</span></div>
+        </div>
+
+        <div class="question-box">
+            <p id="question-text">Cargando...</p>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="user-input" placeholder="Tu respuesta..." autocomplete="off" onkeypress="handleKeyPress(event)">
+            <button class="action-btn" onclick="checkAnswer()">Verificar</button>
+        </div>
+
+        <div id="feedback-box" class="feedback"></div>
+
+        <button class="reset-btn" onclick="resetProgress()">Reiniciar Progreso</button>
+    </div>
+
+    <script>
+        // Datos extraídos y corregidos de tu REGULAR-AND-IRREGULAR-VERBS.pdf
+        const database = {
+            irregulars: [
+                { q: "Past simple of BUY (Comprar):", a: "bought", help: "Se escribe con -ought al final." },
+                { q: "Past simple of BREAK (Romper):", a: "broke", help: "Cambia la 'ea' por 'o' y termina en 'e'." },
+                { q: "Past simple of DO (Hacer):", a: "did", help: "Es el auxiliar básico del pasado simple." },
+                { q: "Past simple of DRINK (Beber):", a: "drank", help: "Solo cambia la 'i' por una 'a'." },
+                { q: "Past simple of FORGET (Olvidar):", a: "forgot", help: "Cambia la 'e' por una 'o'." }
+            ],
+            reg_past: [
+                { q: "Past simple of PLAN (Planear):", a: "planned", help: "¡Recuerda duplicar la 'n' (CVC) antes de agregar -ed!" },
+                { q: "Past simple of STUDY (Estudiar):", a: "studied", help: "La 'y' cambia por 'i' antes de agregar -ed." },
+                { q: "Past simple of HELP (Ayudar):", a: "helped", help: "Es un verbo regular directo, solo agrega -ed." },
+                { q: "Past simple of ARRHIVE (Llegar):", a: "arrived", help: "Como ya termina en 'e', solo se le agrega la 'd'." },
+                { q: "Past simple of WANT (Querer):", a: "wanted", help: "Verbo regular directo, agrega -ed." }
+            ],
+            pronunciation: [
+                { q: "What is the -ed sound for STARTED? (Escribe: /id/, /t/ o /d/)", a: "/id/", help: "Los verbos que terminan en sonido T o D suenan como /id/." },
+                { q: "What is the -ed sound for COOKED? (Escribe: /id/, /t/ o /d/)", a: "/t/", help: "Los verbos que terminan en K tienen sonido final de /t/ seco." },
+                { q: "What is the -ed sound for CLEANED? (Escribe: /id/, /t/ o /d/)", a: "/d/", help: "Los que terminan en N tienen un sonido suave de /d/." },
+                { q: "What is the -ed sound for WORKED? (Escribe: /id/, /t/ o /d/)", a: "/t/", help: "Termina en K, igual que 'cooked'." },
+                { q: "What is the -ed sound for NEEDED? (Escribe: /id/, /t/ o /d/)", a: "/id/", help: "Termina en D, por eso añade una sílaba con sonido /id/." }
+            ]
+        };
+
+        let currentCategory = 'irregulars';
+        let currentIndex = 0;
+
+        let userProgress = JSON.parse(localStorage.getItem('pdf_verbs_progress')) || {
+            irregulars: {},
+            reg_past: {},
+            pronunciation: {}
+        };
+
+        function updateProgressUI() {
+            const catQuestions = database[currentCategory];
+            const completedCount = Object.keys(userProgress[currentCategory]).filter(k => userProgress[currentCategory][k] === true).length;
+            
+            document.getElementById('score-display').innerText = completedCount;
+            document.getElementById('total-display').innerText = catQuestions.length;
+        }
+
+        function switchCategory(category) {
+            currentCategory = category;
+            currentIndex = 0;
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            updateProgressUI();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const catQuestions = database[currentCategory];
+            let found = false;
+            
+            for(let i = 0; i < catQuestions.length; i++) {
+                if(!userProgress[currentCategory][i]) {
+                    currentIndex = i;
+                    found = true;
+                    break;
+                }
+            }
+
+            if(!found) {
+                currentIndex = 0;
+                document.getElementById('question-text').innerHTML = "🎉 ¡Sección completada con éxito! Puedes repasar:<br><br> " + catQuestions[currentIndex].q;
+            } else {
+                document.getElementById('question-text').innerText = catQuestions[currentIndex].q;
+            }
+            
+            document.getElementById('user-input').value = "";
+            document.getElementById('user-input').focus();
+        }
+
+        function checkAnswer() {
+            const inputField = document.getElementById('user-input');
+            const feedbackBox = document.getElementById('feedback-box');
+            const userAnswer = inputField.value.trim().toLowerCase();
+            const correctAnswer = database[currentCategory][currentIndex].a.toLowerCase();
+            const helpText = database[currentCategory][currentIndex].help;
+
+            if (userAnswer === correctAnswer) {
+                feedbackBox.className = "feedback correct";
+                feedbackBox.innerText = "¡Correcto! Guardado en tu progreso. 🏆";
+                
+                userProgress[currentCategory][currentIndex] = true;
+                localStorage.setItem('pdf_verbs_progress', JSON.stringify(userProgress));
+                
+                updateProgressUI();
+                
+                setTimeout(() => {
+                    feedbackBox.className = "feedback";
+                    loadQuestion();
+                }, 1800);
+            } else {
+                feedbackBox.className = "feedback incorrect";
+                feedbackBox.innerHTML = `Inténtalo de nuevo. <br><small>Pista: ${helpText}</small>`;
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') { checkAnswer(); }
+        }
+
+        function resetProgress() {
+            if(confirm("¿Quieres reiniciar el progreso de tus verbos?")) {
+                localStorage.removeItem('pdf_verbs_progress');
+                userProgress = { irregulars: {}, reg_past: {}, pronunciation: {} };
+                updateProgressUI();
+                loadQuestion();
+            }
+        }
+
+        updateProgressUI();
+        loadQuestion();
+    </script>
+</body>
+</html>
+

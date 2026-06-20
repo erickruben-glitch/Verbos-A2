@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cambridge KET A2 - Verbos & Gramática</title>
+    <title>Cambridge KET A2 - Simulador Completo de Verbos</title>
     <style>
         :root {
             --primary: #007bff;
@@ -14,37 +14,42 @@
         }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            max-width: 650px;
-            margin: 30px auto;
-            padding: 20px;
+            max-width: 700px;
+            margin: 20px auto;
+            padding: 15px;
             background-color: #f4f6f9;
             color: var(--dark);
         }
         .card {
             background: white;
-            padding: 30px;
+            padding: 25px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
         }
-        h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        h2 { text-align: center; color: var(--primary); margin-top: 0; margin-bottom: 5px; }
+        h4 { text-align: center; margin: 0 0 20px 0; color: #6c757d; font-weight: normal; }
         .tabs {
-            display: flex;
-            justify-content: space-around;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 5px;
             margin-bottom: 20px;
             border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
         }
         .tab-btn {
-            background: none;
+            background: #e9ecef;
             border: none;
-            padding: 10px 15px;
-            font-size: 14px;
+            padding: 8px 5px;
+            font-size: 12px;
             font-weight: bold;
             cursor: pointer;
-            color: #6c757d;
+            color: #495057;
+            border-radius: 5px;
+            transition: all 0.2s;
         }
         .tab-btn.active {
-            color: var(--primary);
-            border-bottom: 3px solid var(--primary);
+            background: var(--primary);
+            color: white;
         }
         .progress-container {
             display: flex;
@@ -64,9 +69,14 @@
             font-weight: bold;
         }
         .question-box {
-            font-size: 18px;
+            font-size: 19px;
             margin: 25px 0;
             line-height: 1.5;
+            text-align: center;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary);
         }
         .input-group {
             display: flex;
@@ -81,14 +91,12 @@
             font-size: 16px;
             outline: none;
         }
-        input[type="text"]:focus {
-            border-color: var(--primary);
-        }
+        input[type="text"]:focus { border-color: var(--primary); }
         button.action-btn {
             background: var(--primary);
             color: white;
             border: none;
-            padding: 12px 20px;
+            padding: 12px 25px;
             font-size: 16px;
             font-weight: bold;
             border-radius: 6px;
@@ -96,10 +104,11 @@
         }
         .feedback {
             font-weight: bold;
-            padding: 10px;
+            padding: 12px;
             border-radius: 6px;
             margin-top: 10px;
             display: none;
+            text-align: center;
         }
         .feedback.correct { background: #d4edda; color: #155724; display: block; }
         .feedback.incorrect { background: #f8d7da; color: #721c24; display: block; }
@@ -118,83 +127,239 @@
 <body>
 
     <div class="card">
-        <h2>Cambridge A2 - Verbos & Pronunciación</h2>
+        <h2>Cambridge A2 Verbs Pro</h2>
+        <h4>Basado en tu documento REGULAR-AND-IRREGULAR-VERBS.pdf</h4>
         
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchCategory('irregulars')">Irregulares</button>
-            <button class="tab-btn" onclick="switchCategory('reg_past')">Regulares (-ed)</button>
-            <button class="tab-btn" onclick="switchCategory('pronunciation')">Sonido -ed (/id/, /t/, /d/)</button>
+            <button class="tab-btn active" onclick="switchMode('esp_to_inf')">1. Traducir Infinitivo</button>
+            <button class="tab-btn" onclick="switchMode('inf_to_past')">2. Pasar a Pasado</button>
+            <button class="tab-btn" onclick="switchMode('past_to_part')">3. Participio Pasado</button>
+            <button class="tab-btn" onclick="switchMode('complete_sentence')">4. Completar Frases</button>
+            <button class="tab-btn" onclick="switchMode('pronounce')">5. Sonido de la -ED</button>
         </div>
 
         <div class="progress-container">
-            <span>Preguntas completadas:</span>
-            <div><span id="score-display" class="score-badge">0</span> / <span id="total-display">0</span></div>
+            <span id="mode-title">Cargando modo...</span>
+            <div>Racha actual: <span id="score-display" class="score-badge">0</span></div>
         </div>
 
         <div class="question-box">
-            <p id="question-text">Cargando...</p>
+            <p id="question-text">Cargando pregunta aleatoria...</p>
         </div>
 
         <div class="input-group">
-            <input type="text" id="user-input" placeholder="Tu respuesta..." autocomplete="off" onkeypress="handleKeyPress(event)">
+            <input type="text" id="user-input" placeholder="Escribe aquí tu respuesta..." autocomplete="off" onkeypress="handleKeyPress(event)">
             <button class="action-btn" onclick="checkAnswer()">Verificar</button>
         </div>
 
         <div id="feedback-box" class="feedback"></div>
 
-        <button class="reset-btn" onclick="resetProgress()">Reiniciar Progreso</button>
+        <button class="reset-btn" onclick="resetScore()">Reiniciar Racha</button>
     </div>
 
     <script>
-        // Datos extraídos y corregidos de tu REGULAR-AND-IRREGULAR-VERBS.pdf
-        const database = {
+        // BASE DE DATOS COMPLETA EXTRAÍDA DE TU PDF (Corregida y Filtrada para A2)
+        const verbsData = {
             irregulars: [
-                { q: "Past simple of BUY (Comprar):", a: "bought", help: "Se escribe con -ought al final." },
-                { q: "Past simple of BREAK (Romper):", a: "broke", help: "Cambia la 'ea' por 'o' y termina en 'e'." },
-                { q: "Past simple of DO (Hacer):", a: "did", help: "Es el auxiliar básico del pasado simple." },
-                { q: "Past simple of DRINK (Beber):", a: "drank", help: "Solo cambia la 'i' por una 'a'." },
-                { q: "Past simple of FORGET (Olvidar):", a: "forgot", help: "Cambia la 'e' por una 'o'." }
+                {inf: "arise", past: "arose", part: "arisen", esp: "surgir"},
+                {inf: "awake", past: "awoke", part: "awoken", esp: "despertarse"},
+                {inf: "be", past: "was", part: "been", esp: "ser"},
+                {inf: "bear", past: "bore", part: "born", esp: "soportar"},
+                {inf: "beat", past: "beat", part: "beaten", esp: "golpear"},
+                {inf: "become", past: "became", part: "become", esp: "llegar a ser"},
+                {inf: "begin", past: "began", part: "begun", esp: "empezar"},
+                {inf: "bend", past: "bent", part: "bent", esp: "doblar"},
+                {inf: "bet", past: "bet", part: "bet", esp: "apostar"},
+                {inf: "bind", past: "bound", part: "bound", esp: "atar"},
+                {inf: "bid", past: "bid", part: "bid", esp: "pujar"},
+                {inf: "bite", past: "bit", part: "bitten", esp: "morder"},
+                {inf: "bleed", past: "bled", part: "bled", esp: "sangrar"},
+                {inf: "blow", past: "blew", part: "blown", esp: "soplar"},
+                {inf: "break", past: "broke", part: "broken", esp: "romper"},
+                {inf: "breed", past: "bred", part: "bred", esp: "criar"},
+                {inf: "bring", past: "brought", part: "brought", esp: "traer"},
+                {inf: "broadcast", past: "broadcast", part: "broadcast", esp: "radiar"},
+                {inf: "build", past: "built", part: "built", esp: "edificar"},
+                {inf: "burn", past: "burnt", part: "burnt", esp: "quemar"},
+                {inf: "burst", past: "burst", part: "burst", esp: "reventar"},
+                {inf: "buy", past: "bought", part: "bought", esp: "comprar"},
+                {inf: "cast", past: "cast", part: "cast", esp: "arrojar"},
+                {inf: "catch", past: "caught", part: "caught", esp: "coger"},
+                {inf: "come", past: "came", part: "come", esp: "venir"},
+                {inf: "cost", past: "cost", part: "cost", esp: "costar"},
+                {inf: "cut", past: "cut", part: "cut", esp: "cortar"},
+                {inf: "choose", past: "chose", part: "chosen", esp: "elegir"},
+                {inf: "cling", past: "clung", part: "clung", esp: "agarrarse"},
+                {inf: "creep", past: "crept", part: "crept", esp: "arrastrarse"},
+                {inf: "deal", past: "dealt", part: "dealt", esp: "tratar"},
+                {inf: "dig", past: "dug", part: "dug", esp: "cavar"},
+                {inf: "do", past: "did", part: "done", esp: "hacer"},
+                {inf: "draw", past: "drew", part: "drawn", esp: "dibujar"},
+                {inf: "dream", past: "dreamt", part: "dreamt", esp: "soñar"},
+                {inf: "drink", past: "drank", part: "drunk", esp: "beber"},
+                {inf: "drive", past: "drove", part: "driven", esp: "conducir"},
+                {inf: "eat", past: "ate", part: "eaten", esp: "comer"},
+                {inf: "fall", past: "fell", part: "fallen", esp: "caer"},
+                {inf: "feed", past: "fed", part: "fed", esp: "alimentar"},
+                {inf: "feel", past: "felt", part: "felt", esp: "sentir"},
+                {inf: "fight", past: "fought", part: "fought", esp: "luchar"},
+                {inf: "find", past: "found", part: "found", esp: "encontrar"},
+                {inf: "flee", past: "fled", part: "fled", esp: "huir"},
+                {inf: "fly", past: "flew", part: "flown", esp: "volar"},
+                {inf: "forbid", past: "forbade", part: "forbidden", esp: "prohibir"},
+                {inf: "forget", past: "forgot", part: "forgotten", esp: "olvidar"},
+                {inf: "forgive", past: "forgave", part: "forgiven", esp: "perdonar"},
+                {inf: "freeze", past: "froze", part: "frozen", esp: "helar"},
+                {inf: "get", past: "got", part: "got", esp: "obtener"},
+                {inf: "give", past: "gave", part: "given", esp: "dar"},
+                {inf: "go", past: "went", part: "gone", esp: "ir"},
+                {inf: "grow", past: "grew", part: "grown", esp: "crecer"},
+                {inf: "grind", past: "ground", part: "ground", esp: "moler"},
+                {inf: "hang", past: "hung", part: "hung", esp: "colgar"},
+                {inf: "have", past: "had", part: "had", esp: "tener"},
+                {inf: "hear", past: "heard", part: "heard", esp: "oir"},
+                {inf: "hide", past: "hid", part: "hidden", esp: "ocultar"},
+                {inf: "hit", past: "hit", part: "hit", esp: "golpear"},
+                {inf: "hold", past: "held", part: "held", esp: "agarrar"},
+                {inf: "hurt", past: "hurt", part: "hurt", esp: "herir"},
+                {inf: "keep", past: "kept", part: "kept", esp: "conservar"},
+                {inf: "know", past: "knew", part: "known", esp: "saber"},
+                {inf: "kneel", past: "knelt", part: "knelt", esp: "arrodillarse"},
+                {inf: "knit", past: "knit", part: "knit", esp: "hacer punto"},
+                {inf: "lay", past: "laid", part: "laid", esp: "poner"},
+                {inf: "lead", past: "led", part: "led", esp: "conducir"},
+                {inf: "lean", past: "leant", part: "leant", esp: "apoyarse"},
+                {inf: "leap", past: "leapt", part: "leapt", esp: "brincar"},
+                {inf: "learn", past: "learnt", part: "learnt", esp: "aprender"},
+                {inf: "leave", past: "left", part: "left", esp: "dejar"},
+                {inf: "lend", past: "lent", part: "lent", esp: "prestar"},
+                {inf: "let", past: "let", part: "let", esp: "permitir"},
+                {inf: "lie", past: "lay", part: "lain", esp: "echarse"},
+                {inf: "light", past: "lit", part: "lit", esp: "encender"},
+                {inf: "lose", past: "lost", part: "lost", esp: "perder"},
+                {inf: "make", past: "made", part: "made", esp: "hacer"},
+                {inf: "mean", past: "meant", part: "meant", esp: "significar"},
+                {inf: "meet", past: "met", part: "met", esp: "encontrar"},
+                {inf: "mistake", past: "mistook", part: "mistaken", esp: "equivocar"},
+                {inf: "overcome", past: "overcame", part: "overcome", esp: "vencer"},
+                {inf: "pay", past: "paid", part: "paid", esp: "pagar"},
+                {inf: "put", past: "put", part: "put", esp: "poner"},
+                {inf: "read", past: "read", part: "read", esp: "leer"},
+                {inf: "ride", past: "rode", part: "ridden", esp: "montar"},
+                {inf: "ring", past: "rang", part: "rung", esp: "llamar"},
+                {inf: "rise", past: "rose", part: "risen", esp: "levantarse"},
+                {inf: "run", past: "ran", part: "run", esp: "correr"},
+                {inf: "say", past: "said", part: "said", esp: "decir"},
+                {inf: "see", past: "saw", part: "seen", esp: "ver"},
+                {inf: "seek", past: "sought", part: "sought", esp: "buscar"},
+                {inf: "sell", past: "sold", part: "sold", esp: "vender"},
+                {inf: "send", past: "sent", part: "sent", esp: "enviar"},
+                {inf: "set", past: "set", part: "set", esp: "poner"},
+                {inf: "sew", past: "sewed", part: "sewn", esp: "coser"},
+                {inf: "shake", past: "shook", part: "shaken", esp: "sacudir"},
+                {inf: "shear", past: "shore", part: "shorn", esp: "esquilar"},
+                {inf: "shine", past: "shone", part: "shone", esp: "brillar"},
+                {inf: "shoot", past: "shot", part: "shot", esp: "disparar"},
+                {inf: "show", past: "showed", part: "shown", esp: "mostrar"},
+                {inf: "shrink", past: "shrank", part: "shrunk", esp: "encogerse"},
+                {inf: "shut", past: "shut", part: "shut", esp: "cerrar"},
+                {inf: "sing", past: "sang", part: "sung", esp: "cantar"},
+                {inf: "sink", past: "sank", part: "sunk", esp: "hundir"},
+                {inf: "sit", past: "sat", part: "sat", esp: "sentarse"},
+                {inf: "sleep", past: "slept", part: "slept", esp: "dormir"},
+                {inf: "slide", past: "slid", part: "slid", esp: "resbalar"},
+                {inf: "smell", past: "smelt", part: "smelt", esp: "oler"},
+                {inf: "sow", past: "sowed", part: "sown", esp: "sembrar"},
+                {inf: "speak", past: "spoke", part: "spoken", esp: "hablar"},
+                {inf: "speed", past: "sped", part: "sped", esp: "acelerar"},
+                {inf: "spell", past: "spelt", part: "spelt", esp: "deletrear"},
+                {inf: "spend", past: "spent", part: "spent", esp: "gastar"},
+                {inf: "spill", past: "spilt", part: "spilt", esp: "derramar"},
+                {inf: "spin", past: "spun", part: "spun", esp: "hilar"},
+                {inf: "spit", past: "spat", part: "spat", esp: "escupir"},
+                {inf: "split", past: "split", part: "split", esp: "partir"},
+                {inf: "spoil", past: "spoilt", part: "spoilt", esp: "estropear"},
+                {inf: "spread", past: "spread", part: "spread", esp: "extender"},
+                {inf: "spring", past: "sprang", part: "sprung", esp: "saltar"},
+                {inf: "stand", past: "stood", part: "stood", esp: "estar en pie"},
+                {inf: "steal", past: "stole", part: "stolen", esp: "robar"},
+                {inf: "stick", past: "stuck", part: "stuck", esp: "pegar"},
+                {inf: "sting", past: "stung", part: "stung", esp: "picar"},
+                {inf: "stink", past: "stank", part: "stunk", esp: "apestar"},
+                {inf: "stride", past: "strode", part: "stridden", esp: "dar zancadas"},
+                {inf: "strike", past: "struck", part: "struck", esp: "golpear"},
+                {inf: "swear", past: "swore", part: "sworn", esp: "jurar"},
+                {inf: "sweat", past: "sweat", part: "sweat", esp: "sudar"},
+                {inf: "sweep", past: "swept", part: "swept", esp: "barrer"},
+                {inf: "swell", past: "swelled", part: "swollen", esp: "hinchar"},
+                {inf: "swim", past: "swam", part: "swum", esp: "nadar"},
+                {inf: "swing", past: "swung", part: "swung", esp: "columpiarse"},
+                {inf: "take", past: "took", part: "taken", esp: "coger"},
+                {inf: "teach", past: "taught", part: "taught", esp: "enseñar"},
+                {inf: "tear", past: "tore", part: "torn", esp: "rasgar"},
+                {inf: "tell", past: "told", part: "told", esp: "decir"},
+                {inf: "think", past: "thought", part: "thought", esp: "pensar"},
+                {inf: "throw", past: "threw", part: "thrown", esp: "arrojar"},
+                {inf: "thrust", past: "thrust", part: "thrust", esp: "introducir"},
+                {inf: "tread", past: "trod", part: "trodden", esp: "pisar"},
+                {inf: "understand", past: "understood", part: "understood", esp: "entender"},
+                {inf: "undergo", past: "underwent", part: "undergone", esp: "sufrir"},
+                {inf: "undertake", past: "undertook", part: "undertaken", esp: "emprender"},
+                {inf: "wake", past: "woke", part: "woken", esp: "despertarse"},
+                {inf: "wear", past: "wore", part: "worn", esp: "llevar puesto"},
+                {inf: "weave", past: "wove", part: "woven", esp: "tejer"},
+                {inf: "weep", past: "wept", part: "wept", esp: "llorar"},
+                {inf: "wet", past: "wet", part: "wet", esp: "mojar"},
+                {inf: "win", past: "won", part: "won", esp: "ganar"},
+                {inf: "wind", past: "wound", part: "wound", esp: "enrollar"},
+                {inf: "withdraw", past: "withdrew", part: "withdrawn", esp: "retirarse"},
+                {inf: "wring", past: "wrung", part: "wrung", esp: "torcer"},
+                {inf: "write", past: "wrote", part: "written", esp: "escribir"}
             ],
-            reg_past: [
-                { q: "Past simple of PLAN (Planear):", a: "planned", help: "¡Recuerda duplicar la 'n' (CVC) antes de agregar -ed!" },
-                { q: "Past simple of STUDY (Estudiar):", a: "studied", help: "La 'y' cambia por 'i' antes de agregar -ed." },
-                { q: "Past simple of HELP (Ayudar):", a: "helped", help: "Es un verbo regular directo, solo agrega -ed." },
-                { q: "Past simple of ARRHIVE (Llegar):", a: "arrived", help: "Como ya termina en 'e', solo se le agrega la 'd'." },
-                { q: "Past simple of WANT (Querer):", a: "wanted", help: "Verbo regular directo, agrega -ed." }
-            ],
-            pronunciation: [
-                { q: "What is the -ed sound for STARTED? (Escribe: /id/, /t/ o /d/)", a: "/id/", help: "Los verbos que terminan en sonido T o D suenan como /id/." },
-                { q: "What is the -ed sound for COOKED? (Escribe: /id/, /t/ o /d/)", a: "/t/", help: "Los verbos que terminan en K tienen sonido final de /t/ seco." },
-                { q: "What is the -ed sound for CLEANED? (Escribe: /id/, /t/ o /d/)", a: "/d/", help: "Los que terminan en N tienen un sonido suave de /d/." },
-                { q: "What is the -ed sound for WORKED? (Escribe: /id/, /t/ o /d/)", a: "/t/", help: "Termina en K, igual que 'cooked'." },
-                { q: "What is the -ed sound for NEEDED? (Escribe: /id/, /t/ o /d/)", a: "/id/", help: "Termina en D, por eso añade una sílaba con sonido /id/." }
-            ]
+            reg_id: ["accept", "count", "date", "end", "expect", "intend", "need", "plant", "point", "rent", "repeat", "resist", "start", "visit", "wait", "want"],
+            reg_t: ["ask", "cook", "dance", "dressed", "erase", "finish", "help", "jump", "like", "look", "miss", "practice", "push", "shop", "smoke", "stop", "talk", "walk", "wash", "wish", "work"],
+            reg_d: ["answer", "arrive", "belong", "change", "clean", "climb", "close", "consider", "dare", "deliver", "enjoy", "fill", "follow", "hurry", "learned", "listen", "live", "love", "name", "open", "order", "planned", "play", "rain", "remember", "show", "stay", "study", "travel", "try", "turn", "used"]
         };
 
-        let currentCategory = 'irregulars';
-        let currentIndex = 0;
+        let currentMode = 'esp_to_inf';
+        let currentItem = {};
+        let score = parseInt(localStorage.getItem('streak_score')) || 0;
+        document.getElementById('score-display').innerText = score;
 
-        let userProgress = JSON.parse(localStorage.getItem('pdf_verbs_progress')) || {
-            irregulars: {},
-            reg_past: {},
-            pronunciation: {}
-        };
+        const sentencesTemplates = [
+            { text: "Yesterday, I ___ a new book. (read)", ans: "read" },
+            { text: "She has ___ a beautiful picture inspired by Venice. (make)", ans: "made" },
+            { text: "It is raining outside, so I ___ my jacket. (wear)", ans: "wore" },
+            { text: "We ___ to the new museum in Quito last week. (go)", ans: "went" },
+            { text: "They have ___ many flowers in the garden. (plant)", ans: "planted" },
+            { text: "He ___ his work on the PLC system very fast. (finish)", ans: "finished" }
+        ];
 
-        function updateProgressUI() {
-            const catQuestions = database[currentCategory];
-            const completedCount = Object.keys(userProgress[currentCategory]).filter(k => userProgress[currentCategory][k] === true).length;
-            
-            document.getElementById('score-display').innerText = completedCount;
-            document.getElementById('total-display').innerText = catQuestions.length;
-        }
-
-        function switchCategory(category) {
-            currentCategory = category;
-            currentIndex = 0;
-            
+        function switchMode(mode) {
+            currentMode = mode;
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             event.target.classList.add('active');
-            
+            generateQuestion();
+        }
+
+        function generateQuestion() {
+            const label = document.getElementById('mode-title');
+            const qText = document.getElementById('question-text');
+            document.getElementById('user-input').value = "";
+            document.getElementById('user-input').focus();
+
+            // Combinar todos los verbos posibles
+            const allIrregulars = verbsData.irregulars;
+
+            if (currentMode === 'esp_to_inf') {
+                label.innerText = "Modo 1: Traducir al Inglés (Infinitivo)";
+                currentItem = allIrregulars[Math.floor(Math.random() * allIrregulars.length)];
+                qText.innerText = `¿Cómo se dice en inglés el verbo infinitivo: "${currentItem.esp}"?`;
+                currentItem.correctAnswer = currentItem.inf;
+            } 
+            else if (currentMode === 'inf_to_past') {
+                label.innerText = "Modo 2: Escribir en Pasado Simple";
+                currentItem = allIr            
             updateProgressUI();
             loadQuestion();
         }
